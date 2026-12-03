@@ -10,4 +10,4 @@
 - [x] Create `scripts/patch-opennext-manifest.mjs` to patch `.open-next/server-functions/default/handler.mjs` so `getMiddlewareConfig()` safely returns `undefined` instead of calling dynamic `require()` on `functions-config-manifest.json`.
 - [x] Add `"cf:build": "opennextjs-cloudflare build && node scripts/patch-opennext-manifest.mjs"` to `package.json`, and update `"preview"` and `"deploy"` to use `npm run cf:build`.
 - [x] Update **Cloudflare Dashboard → Worker Settings → Build command** from `npx opennextjs-cloudflare build` to `npm run cf:build`.
-- [ ] Commit, push to `main`, and verify `https://toptendance.net/` returns `200 OK` along with `/product/[slug]`, `/login`, `/account`, `/pos`, `/live`, and `/api/manager/cashiers`..
+- [ ] Commit, push to `main`, and verify `https://toptendance.net/` returns `200 OK` along with `/product/[slug]`, `/login`, `/account`, `/pos`, `/live`, and `/api/manager/cashiers`...
