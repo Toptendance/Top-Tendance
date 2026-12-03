@@ -9,11 +9,12 @@
 
 | Layer | Choice | Notes |
 |---|---|---|
-| **Framework** | Next.js 14 (App Router, `src/` layout) | TypeScript (strict), SSG + Client Hydration |
+| **Framework** | Next.js 16.5.0 (App Router, Turbopack, `src/` layout) | React 19.3.1, TypeScript (strict), SSG + Client Hydration |
+| **Hosting / Runtime** | Cloudflare Workers (`@opennextjs/cloudflare@1.20.19`) | `wrangler.jsonc`, `open-next.config.ts`, `images.unoptimized: true`, `npm run cf:build` |
 | **Styling** | Tailwind CSS v3 (custom config) | Fonts: `Playfair Display`, `Outfit`, `Inter` |
 | **Database & Auth** | Supabase (PostgreSQL 15 + GoTrue) | Project: `uqwvbbuxriiduedhdqwl` (region: `eu-west-2`) |
 | **Client / SSR** | `@supabase/ssr` (`createBrowserClient`) | Cookie-based session sharing between client & middleware |
-| **Middleware** | `src/middleware.ts` (`@supabase/ssr`) | Protects `/account`, `/pos`, `/inventory`, `/reports` |
+| **Middleware** | `src/middleware.ts` (`@supabase/ssr`) | Protects `/account`, `/pos`, `/inventory`, `/reports` (kept as `middleware.ts` for Cloudflare; `proxy.ts` migration deferred) |
 | **Icons & Audio** | `lucide-react`, Web Audio API (`posAudio.ts`) | Barcode scanner sounds (success / error beeps) |
 | **Barcodes** | `jsbarcode` (Code-128 / EAN-13) | HERMA A4/40 sticker sheets (52.5mm × 29.7mm, 4 cols × 10 rows), Canon G2010 inkjet calibration & zoom compensation (1.30) baked in for true 100% physical scale, dynamic edge padding & quiet-zone geometry |
 | **Currency** | Tunisian Dinar (`TND` / `DT`) | All financial DB columns: `numeric(12,3)` |
@@ -132,11 +133,15 @@ src/
 
 ---
 
-## 6. Vercel Deployment Checklist
+## 6. Cloudflare Workers Deployment Checklist
 
-- **Required Environment Variables**:
+- **Build & Deploy Commands**:
+  - **Build command:** `npm run cf:build` (`opennextjs-cloudflare build && node scripts/patch-opennext-manifest.mjs`)
+  - **Deploy command:** `npx wrangler deploy`
+- **Required Environment Variables / Secrets**:
   - `NEXT_PUBLIC_SUPABASE_URL`: `https://uqwvbbuxriiduedhdqwl.supabase.co`
   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: `ey...`
+  - `SUPABASE_SERVICE_ROLE_KEY`: *(Encrypted Secret in Cloudflare Workers, used by `src/app/api/manager/cashiers/route.ts`)*
 - **Supabase Auth Config**:
   - `site_url`: `https://toptendance.net`
   - `uri_allow_list`: `https://toptendance.net/**,http://localhost:3000/**`
@@ -256,7 +261,19 @@ src/
     - **Barcode Digit Clipping Fix (JsBarcode SVG ViewBox & Cell Width Standardization)**:
       - **Step 1 (Native ViewBox Restoration)**: Removed custom SVG `viewBox` override in `src/components/pos/BarcodeTagModal.tsx` that re-wrote `viewBox` using `width` and `height` attributes containing "px" units (`0 0 246px 52px`), which was invalid SVG and caused the browser to lose intrinsic aspect ratio and clip bottom digits under `overflow-hidden`. Relies directly on JsBarcode 3.12.3's native, valid unitless `viewBox` (`0 0 width height`).
       - **Step 2 (Uniform SVG Width & Code Cleanup)**: Set barcode SVG width to `43mm` consistently across all label cells (uniform quiet zones across the entire 4x10 sheet) and eliminated the unused `isEdgeCell` variable.
+  - `checklist_nextjs_16_upgrade.md` ✅ — Sections 1 & 2 completed (2026-12-03):
+    - **Next.js 14 → Next.js 16.5.0 & React 19.3.1 Upgrade**:
+      - Updated `next@^16.5.0`, `react@^19.3.1`, `react-dom@^19.3.1`, `@types/react@^19.3.3`, `@types/react-dom@^19.3.0`, and replaced removed `next lint` script with `eslint .` in `package.json`.
+      - Updated `src/app/product/[slug]/page.tsx` for Next.js 16 async `params` (`Promise<{ slug: string }>` awaited in `generateMetadata` and `ProductPage`).
+      - Deferred `src/middleware.ts` → `src/proxy.ts` migration for Cloudflare Workers compatibility.
+  - `checklist_cloudflare_deployment.md` & `checklist_fix_cloudflare_500_getmiddlewareconfig.md` ✅ — (2026-12-03):
+    - **Cloudflare Workers Deployment (`@opennextjs/cloudflare@1.20.19` + `wrangler`)**:
+      - Added `open-next.config.ts`, `wrangler.jsonc` (`nodejs_compat`, `global_fetch_strictly_public`, `ASSETS`, `WORKER_SELF_REFERENCE`), and updated `.gitignore` for `.open-next/`, `.wrangler/`, `.dev.vars`.
+      - Set `images: { unoptimized: true }` in `next.config.mjs` for Cloudflare Workers compatibility.
+      - Removed `public/videos/countdown-bg.mp4` (61.81 MiB, exceeded Cloudflare Workers 25 MiB per-asset limit) and commented out the `<video>` block in `src/app/live/page.tsx` (video runs locally on desktop).
+      - Added `scripts/patch-opennext-manifest.mjs` and `cf:build` script in `package.json` to patch `NextNodeServer.getMiddlewareConfig()` in `.open-next/server-functions/default/handler.mjs`, resolving `Error: Dynamic require of "/.next/server/functions-config-manifest.json" is not supported` on `workerd`.
+      - Deployed live to `https://toptendance.net` with Cloudflare Workers Builds (`npm run cf:build` + `npx wrangler deploy`).
 - **Known issues / caveats**:
   - `sale_items` table has **no `created_at` column** — do not use it in queries on that table
   - `returns` / `return_items` tables added 2026-11-09 (not in original schema)
-- **Build**: Passes cleanly with 39 SSG routes and Middleware (`npm run build` exits 0).
+- **Build**: Passes cleanly on Next.js 16.5.0 (Turbopack) with 41 static/dynamic routes and Middleware (`npm run build` and `npm run cf:build` exit 0).

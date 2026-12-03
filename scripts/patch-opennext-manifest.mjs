@@ -10,7 +10,7 @@ if (!fs.existsSync(handlerPath)) {
 
 const content = fs.readFileSync(handlerPath, 'utf8');
 
-if (content.includes('getMiddlewareConfig(){return}')) {
+if (content.includes('getMiddlewareConfig(){return}') || content.includes('getMiddlewareConfig(){}')) {
   console.log('getMiddlewareConfig() already patched.');
   process.exit(0);
 }

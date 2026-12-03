@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "cf:build": "opennextjs-cloudflare build && node scripts/patch-opennext-manifest.mjs",
+    "postinstall": "node scripts/patch-next-server.mjs",
     "preview": "npm run cf:build && opennextjs-cloudflare preview",
     "deploy": "npm run cf:build && opennextjs-cloudflare deploy"
   },
