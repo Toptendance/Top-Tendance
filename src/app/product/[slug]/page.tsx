@@ -5,7 +5,7 @@ import { Product } from '@/types/product';
 import { PDPClient } from '@/components/product/PDPClient';
 
 interface PageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 // Pre-generate all product slugs at build time
@@ -14,7 +14,8 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const product = (productsData as Product[]).find((p) => p.slug === params.slug);
+  const { slug } = await params;
+  const product = (productsData as Product[]).find((p) => p.slug === slug);
   if (!product) return {};
 
   const price = product.salePrice ?? product.price;
@@ -51,8 +52,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default function ProductPage({ params }: PageProps) {
-  const product = (productsData as Product[]).find((p) => p.slug === params.slug);
+export default async function ProductPage({ params }: PageProps) {
+  const { slug } = await params;
+  const product = (productsData as Product[]).find((p) => p.slug === slug);
 
   if (!product) notFound();
 

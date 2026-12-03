@@ -586,6 +586,7 @@ function LiveContent() {
         }`}
       style={backgroundStyle}
     >
+      {/* Temporarily disabled for Cloudflare 25 MiB asset limit; video runs locally on desktop
       <video
         ref={videoRef}
         src="/videos/countdown-bg.mp4"
@@ -596,6 +597,7 @@ function LiveContent() {
         preload="auto"
         className="absolute inset-0 w-full h-full object-cover -z-10"
       />
+      */}
 
       {/* Top ambient glow bar (hidden in transparent mode) */}
       {!isTransparentMode && (
