@@ -6,6 +6,9 @@ import { Sparkles, Heart, Shield, Award } from 'lucide-react';
 export const metadata = {
   title: 'À Propos | Maison Top Tendance Tunisie',
   description: "Découvrez l'histoire, la vision et l'artisanat derrière la Maison Top Tendance en Tunisie.",
+  alternates: {
+    canonical: '/about',
+  },
 };
 
 export default function AboutPage() {

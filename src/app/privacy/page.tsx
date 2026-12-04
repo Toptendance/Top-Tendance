@@ -5,6 +5,9 @@ import { Shield, Lock, Eye, FileText, CheckCircle2 } from 'lucide-react';
 export const metadata = {
   title: 'Politique de Confidentialité | Top Tendance Tunisie',
   description: 'Découvrez comment Top Tendance protège vos données personnelles conformément à la législation tunisienne et aux standards internationaux.',
+  alternates: {
+    canonical: '/privacy',
+  },
 };
 
 export default function PrivacyPolicyPage() {

@@ -9,6 +9,9 @@ export const metadata: Metadata = {
   title: 'Collection Enfant & Bébé | Top Tendance Tunisie',
   description:
     'Découvrez les collections bébé et enfant par tranche d’âge (0-12m, 1-3 ans, 4-7 ans, 8-12 ans) en Tunisie. Vêtements doux, confortables et durables.',
+  alternates: {
+    canonical: '/kids',
+  },
 };
 
 export default function KidsPage() {

@@ -5,6 +5,9 @@ import { BookOpen, Scale, CreditCard, RotateCcw, ShieldCheck } from 'lucide-reac
 export const metadata = {
   title: "Conditions Générales d'Utilisation et de Vente | Top Tendance Tunisie",
   description: "Consultez les Conditions Générales d'Utilisation (CGU) et de Vente (CGV) de Top Tendance Tunisie.",
+  alternates: {
+    canonical: '/terms',
+  },
 };
 
 export default function TermsOfServicePage() {

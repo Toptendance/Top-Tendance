@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   title: 'Collection Femme | Top Tendance Tunisie',
   description:
     'Découvrez notre collection prêt-à-porter femme en Tunisie. Robes en lin pur, blazers structurés, mailles douces et pièces intemporelles de saison.',
+  alternates: {
+    canonical: '/women',
+  },
 };
 
 export default function WomenPage() {

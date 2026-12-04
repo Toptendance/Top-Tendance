@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Sparkles, Truck, ShieldCheck, Leaf, Scissors, MapPin, Banknote, RotateCcw, Headphones } from 'lucide-react';
@@ -8,6 +9,12 @@ import { FeaturedProducts } from '@/components/home/FeaturedProducts';
 import { HomeNewsletter } from '@/components/home/HomeNewsletter';
 import { CustomerReviews } from '@/components/home/CustomerReviews';
 import { getCustomerReviews } from '@/utils/reviews';
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: '/',
+  },
+};
 
 export default async function Home() {
   const products = productsData as Product[];

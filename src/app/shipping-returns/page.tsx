@@ -6,6 +6,9 @@ import { formatPrice } from '@/utils/currency';
 export const metadata = {
   title: 'Livraison & Retours | Top Tendance Tunisie',
   description: "Découvrez notre politique de livraison rapide en Tunisie et nos conditions d'échange et retour 14 jours.",
+  alternates: {
+    canonical: '/shipping-returns',
+  },
 };
 
 const GOVERNORATE_DELIVERY = [

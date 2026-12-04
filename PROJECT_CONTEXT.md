@@ -18,7 +18,7 @@
 | **Icons & Audio** | `lucide-react`, Web Audio API (`posAudio.ts`) | Barcode scanner sounds (success / error beeps) |
 | **Barcodes** | `jsbarcode` (Code-128 / EAN-13) | HERMA A4/40 sticker sheets (52.5mm × 29.7mm, 4 cols × 10 rows), Canon G2010 inkjet calibration & zoom compensation (1.30) baked in for true 100% physical scale, dynamic edge padding & quiet-zone geometry |
 | **Currency** | Tunisian Dinar (`TND` / `DT`) | All financial DB columns: `numeric(12,3)` |
-| **Production Domain** | `https://toptendance.net` | Supabase Site URL & Redirect URLs configured |
+| **Production Domain** | `https://www.toptendance.net` | Canonical URL, `metadataBase`, `robots.ts`, `sitemap.ts`; Supabase Site URL & Redirect URLs configured |
 
 ---
 
@@ -90,7 +90,11 @@ src/
 │   ├── api/manager/cashiers/   ← Protected manager API route: list, create (admin), toggle status, reset password, delete cashiers
 │   ├── privacy/ & terms/       ← Production-ready legal pages compliant with Google OAuth & Tunisian data laws
 │   ├── women/ & kids/          ← E-commerce catalog pages (SSG)
-│   └── product/[slug]/         ← Product Detail Page (PDP)
+│   ├── product/[slug]/         ← Product Detail Page (PDP)
+│   ├── contact/layout.tsx      ← SEO metadata & canonical for /contact (client page)
+│   ├── search/layout.tsx       ← SEO metadata & canonical for /search (client page)
+│   ├── robots.ts               ← Dynamic /robots.txt (Allow: /, Sitemap: https://www.toptendance.net/sitemap.xml)
+│   └── sitemap.ts              ← Dynamic /sitemap.xml (9 public static pages + 16 product pages)
 ├── components/
 │   ├── common/
 │   │   ├── Header.tsx          ← Role-aware account menu (Guest / Client / Cashier / Manager shortcuts)
@@ -273,6 +277,19 @@ src/
       - Removed `public/videos/countdown-bg.mp4` (61.81 MiB, exceeded Cloudflare Workers 25 MiB per-asset limit) and commented out the `<video>` block in `src/app/live/page.tsx` (video runs locally on desktop).
       - Added `scripts/patch-opennext-manifest.mjs` and `cf:build` script in `package.json` to patch `NextNodeServer.getMiddlewareConfig()` in `.open-next/server-functions/default/handler.mjs`, resolving `Error: Dynamic require of "/.next/server/functions-config-manifest.json" is not supported` on `workerd`.
       - Deployed live to `https://toptendance.net` with Cloudflare Workers Builds (`npm run cf:build` + `npx wrangler deploy`).
+  - `checklist_fix_cloudflare_getmiddlewareconfig_postinstall.md` 🔄 — Phases 1 & 2 completed (2026-12-03):
+    - **Build-Command-Independent `getMiddlewareConfig()` Patch (`postinstall`)**:
+      - Added `scripts/patch-next-server.mjs` and `"postinstall": "node scripts/patch-next-server.mjs"` in `package.json` to idempotently stub `NextNodeServer.getMiddlewareConfig()` directly in `node_modules/next/dist/server/next-server.js` after `npm install` (preventing dynamic `require()` of `functions-config-manifest.json` even when `opennextjs-cloudflare build` runs directly without `npm run cf:build`).
+      - Updated `scripts/patch-opennext-manifest.mjs` to also recognize the `esbuild`-minified `getMiddlewareConfig(){}` signature as already patched.
+      - Verified `npm run cf:build` exits 0 with `getMiddlewareConfig() already patched.`.
+  - `SEO-CHECKLIST.md` 🔄 — Tasks 1–7, 9–10 completed; Task 8 failed/unticked (2026-12-04):
+    - **SEO Foundation (`robots.ts`, `sitemap.ts`, `metadataBase`, Canonicals, `X-Robots-Tag`)**:
+      - Added `src/app/robots.ts` (`userAgent: '*'`, `allow: '/'`, `sitemap: 'https://www.toptendance.net/sitemap.xml'`; staff routes intentionally not disallowed so crawlers can read `noindex` headers).
+      - Added `src/app/sitemap.ts` generating 9 public static routes (`/`, `/women`, `/kids`, `/about`, `/contact`, `/search`, `/shipping-returns`, `/privacy`, `/terms`) and 16 deduplicated product URLs from `src/data/products.json` (read-only); excludes duplicate re-exports (`/privacy-policy`, `/terms-of-service`), staff, auth, account, cart, checkout, and wishlist routes.
+      - Updated `metadataBase` and `openGraph.url` in `src/app/layout.tsx` to `https://www.toptendance.net`, and added `alternates.canonical` to all public pages (including `src/app/contact/layout.tsx` and `src/app/search/layout.tsx` for client-rendered pages).
+      - Added `headers()` in `next.config.mjs` setting `X-Robots-Tag: noindex, nofollow` on `/:path*` for `/pos`, `/inventory`, `/reports`, `/live`, `/account`, and `/api`.
+      - Verified via `npx opennextjs-cloudflare build` + `npx opennextjs-cloudflare preview` (`http://127.0.0.1:8787`): `/robots.txt`, `/sitemap.xml`, `/`, `/women`, `/kids`, and `/product/robe-longue-en-lin-sable` all return `200` with no `noindex` and valid canonical links.
+      - **Known caveat (Task 8)**: Unauthenticated `curl.exe -I` requests to `/pos`, `/inventory`, and `/reports` receive `307 Temporary Redirect` to `/login?redirectTo=...` from `src/middleware.ts` before `next.config.mjs` `headers()` are applied, so `x-robots-tag` is not present on those 307 responses.
 - **Known issues / caveats**:
   - `sale_items` table has **no `created_at` column** — do not use it in queries on that table
   - `returns` / `return_items` tables added 2026-11-09 (not in original schema)

@@ -27,7 +27,7 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://top-tendance.tn'),
+  metadataBase: new URL('https://www.toptendance.net'),
   title: {
     default: 'Top Tendance | Prêt-à-porter Femme & Enfant en Tunisie',
     template: '%s | Top Tendance Tunisie',
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Top Tendance | Mode Femme & Enfant en Tunisie',
     description: 'Maison tunisienne de prêt-à-porter. L’élégance des matières nobles pour femme et enfant.',
-    url: 'https://top-tendance.tn',
+    url: 'https://www.toptendance.net',
     siteName: 'Top Tendance Tunisie',
     locale: 'fr_TN',
     type: 'website',

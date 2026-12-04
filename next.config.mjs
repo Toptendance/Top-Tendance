@@ -1,4 +1,6 @@
 /** @type {import('next').NextConfig} */
+const noindexPaths = ['/pos', '/inventory', '/reports', '/live', '/account', '/api'];
+
 const nextConfig = {
   images: {
     unoptimized: true,
@@ -14,6 +16,17 @@ const nextConfig = {
         pathname: '/**',
       },
     ],
+  },
+  async headers() {
+    return noindexPaths.map((prefix) => ({
+      source: `${prefix}/:path*`,
+      headers: [
+        {
+          key: 'X-Robots-Tag',
+          value: 'noindex, nofollow',
+        },
+      ],
+    }));
   },
 };
 
