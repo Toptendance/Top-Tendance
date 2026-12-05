@@ -6,7 +6,7 @@ import { StoreLocation } from '@/components/common/StoreLocation';
 import { Footer } from '@/components/common/Footer';
 
 // Operational routes where customer-facing store locator and marketing footer should be hidden
-const PORTAL_PREFIXES = ['/pos', '/inventory', '/reports'];
+const PORTAL_PREFIXES = ['/pos', '/inventory', '/reports', '/live'];
 
 export function ConditionalFooter() {
   const pathname = usePathname();

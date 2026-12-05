@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import {
   Search,
   Heart,
@@ -27,6 +27,7 @@ import { supabase } from '@/utils/supabaseClient';
 
 export function Header() {
   const router = useRouter();
+  const pathname = usePathname();
   const { totalItems, setIsCartOpen } = useCart();
   const { wishlistCount } = useWishlist();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -99,6 +100,10 @@ export function Header() {
       setSearchQuery('');
     }
   };
+
+  if (pathname === '/live' || pathname?.startsWith('/live/')) {
+    return null;
+  }
 
   return (
     <>

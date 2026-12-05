@@ -89,10 +89,6 @@ function LiveContent() {
   // 4.1 URL Parameters for OBS / Broadcast
   const isCleanMode =
     searchParams.get('clean') === 'true' || searchParams.get('clean') === '1';
-  const isTransparentMode =
-    searchParams.get('transparent') === 'true' ||
-    searchParams.get('transparent') === '1' ||
-    searchParams.get('bg') === 'transparent';
 
   const [settings, setSettings] = useState<LiveSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -537,6 +533,11 @@ function LiveContent() {
     timeLeft.totalSeconds === 0;
   const currentTheme = settings?.theme || 'dark';
   const isLightTheme = currentTheme === 'light';
+  const isTransparentMode =
+    isLightTheme ||
+    searchParams.get('transparent') === 'true' ||
+    searchParams.get('transparent') === '1' ||
+    searchParams.get('bg') === 'transparent';
   const title = settings?.title || 'Vente Flash en Direct';
   const subtitle = settings?.subtitle || 'Rejoignez-nous sur Facebook, Instagram & TikTok';
 
@@ -580,9 +581,27 @@ function LiveContent() {
     };
   }, [isTransparentMode, isLive, isLightTheme]);
 
+  // Ensure root <html> and <body> backgrounds are transparent in OBS transparent mode
+  useEffect(() => {
+    if (!isTransparentMode) return;
+
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlBg = html.style.backgroundColor;
+    const prevBodyBg = body.style.backgroundColor;
+
+    html.style.setProperty('background-color', 'transparent', 'important');
+    body.style.setProperty('background-color', 'transparent', 'important');
+
+    return () => {
+      html.style.backgroundColor = prevHtmlBg;
+      body.style.backgroundColor = prevBodyBg;
+    };
+  }, [isTransparentMode]);
+
   return (
     <div
-      className={`fixed inset-0 z-[100] w-screen h-screen overflow-hidden flex flex-col justify-between items-center select-none transition-colors duration-700 ${isLightTheme ? 'text-charcoal' : 'text-[#F5F0FF]'
+      className={`fixed inset-0 z-[100] w-screen h-screen overflow-hidden flex flex-col justify-between items-center select-none transition-colors duration-700 ${isTransparentMode ? 'text-white' : isLightTheme ? 'text-charcoal' : 'text-[#F5F0FF]'
         }`}
       style={backgroundStyle}
     >
@@ -614,9 +633,11 @@ function LiveContent() {
         <div className="absolute top-6 right-6 z-50 animate-fadeIn">
           <button
             onClick={handleOpenSettings}
-            className={`group flex items-center gap-2 px-3.5 py-2 rounded-full border transition-all shadow-lg backdrop-blur-md ${isLightTheme
-                ? 'bg-white/80 hover:bg-[#E8265F]/10 border-charcoal/10 hover:border-[#E8265F]/40 text-charcoal'
-                : 'bg-white/[0.06] hover:bg-[#E8265F]/20 border-white/[0.12] hover:border-[#E8265F]/50 text-white/70 hover:text-white'
+            className={`group flex items-center gap-2 px-3.5 py-2 rounded-full border transition-all shadow-lg backdrop-blur-md ${isTransparentMode
+                ? 'bg-black/40 hover:bg-[#E8265F]/30 border-white/20 hover:border-[#E8265F]/60 text-white'
+                : isLightTheme
+                  ? 'bg-white/80 hover:bg-[#E8265F]/10 border-charcoal/10 hover:border-[#E8265F]/40 text-charcoal'
+                  : 'bg-white/[0.06] hover:bg-[#E8265F]/20 border-white/[0.12] hover:border-[#E8265F]/50 text-white/70 hover:text-white'
               }`}
             title="Paramètres du Live (Réservé au Manager)"
             aria-label="Configuration Manager"
@@ -637,10 +658,12 @@ function LiveContent() {
           }}
           className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border backdrop-blur-md mb-3 transition-all duration-500 ${!isCleanMode ? 'cursor-pointer' : ''
             } ${isLive
-              ? 'bg-[#E8265F]/20 border-[#E8265F]/50 shadow-[0_0_25px_rgba(232,38,95,0.5)]'
-              : isLightTheme
-                ? 'bg-black/[0.04] border-black/[0.08] hover:border-black/20'
-                : 'bg-white/[0.04] border-white/[0.08] hover:border-white/20'
+              ? 'bg-[#E8265F]/25 border-[#E8265F]/50 shadow-[0_0_25px_rgba(232,38,95,0.5)]'
+              : isTransparentMode
+                ? 'bg-black/35 border-white/20 hover:border-white/40'
+                : isLightTheme
+                  ? 'bg-black/[0.04] border-black/[0.08] hover:border-black/20'
+                  : 'bg-white/[0.04] border-white/[0.08] hover:border-white/20'
             }`}
           title={!isCleanMode ? (isManager ? 'Connecté en tant que Manager' : 'Connexion Manager (Ctrl + Shift + M)') : undefined}
         >
@@ -649,7 +672,13 @@ function LiveContent() {
               }`}
           />
           <span
-            className={`text-[10px] sm:text-xs font-bold tracking-[0.22em] uppercase ${isLive ? 'text-white' : isLightTheme ? 'text-charcoal/80' : 'text-white/70'
+            className={`text-[10px] sm:text-xs font-bold tracking-[0.22em] uppercase ${isLive
+                ? 'text-white'
+                : isTransparentMode
+                  ? 'text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]'
+                  : isLightTheme
+                    ? 'text-charcoal/80'
+                    : 'text-white/70'
               }`}
           >
             {isLive ? 'EN DIRECT MAINTENANT' : 'Événement Officiel'}
@@ -661,20 +690,24 @@ function LiveContent() {
             if (!isManager && !isCleanMode) setIsManagerAuthOpen(true);
           }}
           className={`font-serif text-2xl sm:text-4xl md:text-5xl font-bold tracking-[0.25em] sm:tracking-[0.3em] uppercase drop-shadow-sm ${!isCleanMode ? 'cursor-pointer' : ''
-            } ${isLightTheme ? 'text-charcoal' : 'text-white/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]'
+            } ${isTransparentMode
+              ? 'text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.95)]'
+              : isLightTheme
+                ? 'text-charcoal'
+                : 'text-white/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]'
             }`}
         >
           TOP TENDANCE
         </h1>
-        <p className="mt-1 text-[10px] sm:text-xs tracking-[0.25em] uppercase text-[#D4AF37] font-semibold">
+        <p className={`mt-1 text-[10px] sm:text-xs tracking-[0.25em] uppercase text-[#D4AF37] font-semibold ${isTransparentMode ? 'drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]' : ''}`}>
           Maison de Mode • Tunisie
         </p>
 
         {/* Delicate divider ornament */}
         <div className="mt-2.5 sm:mt-3 flex items-center gap-3">
-          <div className={`w-10 sm:w-12 h-[1px] bg-gradient-to-r from-transparent ${isLightTheme ? 'to-charcoal/20' : 'to-white/20'}`} />
+          <div className={`w-10 sm:w-12 h-[1px] bg-gradient-to-r from-transparent ${isTransparentMode ? 'to-white/40' : isLightTheme ? 'to-charcoal/20' : 'to-white/20'}`} />
           <div className="w-1.5 h-1.5 rotate-45 border border-[#D4AF37]/70 bg-[#D4AF37]/30" />
-          <div className={`w-10 sm:w-12 h-[1px] bg-gradient-to-l from-transparent ${isLightTheme ? 'to-charcoal/20' : 'to-white/20'}`} />
+          <div className={`w-10 sm:w-12 h-[1px] bg-gradient-to-l from-transparent ${isTransparentMode ? 'to-white/40' : isLightTheme ? 'to-charcoal/20' : 'to-white/20'}`} />
         </div>
       </header>
 
@@ -692,25 +725,29 @@ function LiveContent() {
             role="alert"
             aria-live="assertive"
           >
-            <div className="inline-flex items-center gap-3 px-5 sm:px-6 py-2 sm:py-2.5 rounded-full bg-[#E8265F]/20 border border-[#E8265F]/40 backdrop-blur-md mb-5 sm:mb-8 animate-pulse shadow-[0_0_40px_rgba(232,38,95,0.4)]">
+            <div className={`inline-flex items-center gap-3 px-5 sm:px-6 py-2 sm:py-2.5 rounded-full border backdrop-blur-md mb-5 sm:mb-8 animate-pulse shadow-[0_0_40px_rgba(232,38,95,0.4)] ${isTransparentMode ? 'bg-black/45 border-[#E8265F]/60' : 'bg-[#E8265F]/20 border-[#E8265F]/40'}`}>
               <span className="w-3 sm:w-3.5 h-3 sm:h-3.5 rounded-full bg-[#E8265F] animate-ping" />
-              <span className="text-xs sm:text-sm md:text-base font-bold tracking-[0.25em] uppercase text-white">
+              <span className="text-xs sm:text-sm md:text-base font-bold tracking-[0.25em] uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
                 🔴 EN DIRECT SUR FACEBOOK &amp; TIKTOK
               </span>
             </div>
 
-            <h2 className="font-serif text-3xl sm:text-6xl md:text-8xl font-black tracking-tight drop-shadow-[0_4px_40px_rgba(232,38,95,0.7)] leading-tight mb-3 sm:mb-6">
+            <h2 className="font-serif text-3xl sm:text-6xl md:text-8xl font-black tracking-tight text-white drop-shadow-[0_4px_28px_rgba(0,0,0,0.95)] leading-tight mb-3 sm:mb-6">
               NOUS SOMMES EN DIRECT !
             </h2>
 
-            <p className="text-sm sm:text-xl md:text-2xl opacity-90 font-light tracking-wide max-w-2xl leading-relaxed">
+            <p className={`text-sm sm:text-xl md:text-2xl font-light tracking-wide max-w-2xl leading-relaxed ${isTransparentMode ? 'text-white/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]' : 'opacity-90'}`}>
               La diffusion a commencé. Rejoignez-nous dès maintenant sur nos réseaux officiels pour découvrir la collection !
             </p>
           </div>
         ) : (
           /* COUNTDOWN CLOCK DISPLAY */
           <div className="flex flex-col items-center w-full">
-            <h2 className={`font-serif text-xl sm:text-3xl md:text-5xl font-bold tracking-tight leading-tight mb-6 sm:mb-10 ${isLightTheme ? 'text-charcoal' : 'text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]'
+            <h2 className={`font-serif text-xl sm:text-3xl md:text-5xl font-bold tracking-tight leading-tight mb-6 sm:mb-10 ${isTransparentMode
+                ? 'text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)]'
+                : isLightTheme
+                  ? 'text-charcoal'
+                  : 'text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]'
               }`}>
               {title}
             </h2>
@@ -721,61 +758,73 @@ function LiveContent() {
             >
               {/* Jours */}
               <div className="flex flex-col items-center min-w-[58px] sm:min-w-[100px] md:min-w-[140px] lg:min-w-[180px]">
-                <span className={`font-sans font-black tabular-nums tracking-tight text-4xl sm:text-6xl md:text-8xl lg:text-9xl leading-none ${isLightTheme ? 'text-charcoal' : 'text-white drop-shadow-[0_4px_20px_rgba(255,255,255,0.15)]'
+                <span className={`font-sans font-black tabular-nums tracking-tight text-4xl sm:text-6xl md:text-8xl lg:text-9xl leading-none ${isTransparentMode
+                    ? 'text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)]'
+                    : isLightTheme
+                      ? 'text-charcoal'
+                      : 'text-white drop-shadow-[0_4px_20px_rgba(255,255,255,0.15)]'
                   }`}>
                   {timeLeft.days}
                 </span>
-                <span className="text-[9px] sm:text-xs md:text-sm font-bold tracking-[0.2em] sm:tracking-[0.25em] uppercase opacity-60 mt-1.5 sm:mt-4">
+                <span className={`text-[9px] sm:text-xs md:text-sm font-bold tracking-[0.2em] sm:tracking-[0.25em] uppercase mt-1.5 sm:mt-4 ${isTransparentMode ? 'text-white/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]' : 'opacity-60'}`}>
                   Jours
                 </span>
               </div>
 
-              <span className="text-2xl sm:text-4xl md:text-6xl lg:text-7xl font-bold text-[#E8265F] -mt-3 sm:-mt-6 select-none opacity-80">
+              <span className={`text-2xl sm:text-4xl md:text-6xl lg:text-7xl font-bold text-[#E8265F] -mt-3 sm:-mt-6 select-none ${isTransparentMode ? 'opacity-95 drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]' : 'opacity-80'}`}>
                 :
               </span>
 
               {/* Heures */}
               <div className="flex flex-col items-center min-w-[58px] sm:min-w-[100px] md:min-w-[140px] lg:min-w-[180px]">
-                <span className={`font-sans font-black tabular-nums tracking-tight text-4xl sm:text-6xl md:text-8xl lg:text-9xl leading-none ${isLightTheme ? 'text-charcoal' : 'text-white drop-shadow-[0_4px_20px_rgba(255,255,255,0.15)]'
+                <span className={`font-sans font-black tabular-nums tracking-tight text-4xl sm:text-6xl md:text-8xl lg:text-9xl leading-none ${isTransparentMode
+                    ? 'text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)]'
+                    : isLightTheme
+                      ? 'text-charcoal'
+                      : 'text-white drop-shadow-[0_4px_20px_rgba(255,255,255,0.15)]'
                   }`}>
                   {timeLeft.hours}
                 </span>
-                <span className="text-[9px] sm:text-xs md:text-sm font-bold tracking-[0.2em] sm:tracking-[0.25em] uppercase opacity-60 mt-1.5 sm:mt-4">
+                <span className={`text-[9px] sm:text-xs md:text-sm font-bold tracking-[0.2em] sm:tracking-[0.25em] uppercase mt-1.5 sm:mt-4 ${isTransparentMode ? 'text-white/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]' : 'opacity-60'}`}>
                   Heures
                 </span>
               </div>
 
-              <span className="text-2xl sm:text-4xl md:text-6xl lg:text-7xl font-bold text-[#E8265F] -mt-3 sm:-mt-6 select-none opacity-80">
+              <span className={`text-2xl sm:text-4xl md:text-6xl lg:text-7xl font-bold text-[#E8265F] -mt-3 sm:-mt-6 select-none ${isTransparentMode ? 'opacity-95 drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]' : 'opacity-80'}`}>
                 :
               </span>
 
               {/* Minutes */}
               <div className="flex flex-col items-center min-w-[58px] sm:min-w-[100px] md:min-w-[140px] lg:min-w-[180px]">
-                <span className={`font-sans font-black tabular-nums tracking-tight text-4xl sm:text-6xl md:text-8xl lg:text-9xl leading-none ${isLightTheme ? 'text-charcoal' : 'text-white drop-shadow-[0_4px_20px_rgba(255,255,255,0.15)]'
+                <span className={`font-sans font-black tabular-nums tracking-tight text-4xl sm:text-6xl md:text-8xl lg:text-9xl leading-none ${isTransparentMode
+                    ? 'text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)]'
+                    : isLightTheme
+                      ? 'text-charcoal'
+                      : 'text-white drop-shadow-[0_4px_20px_rgba(255,255,255,0.15)]'
                   }`}>
                   {timeLeft.minutes}
                 </span>
-                <span className="text-[9px] sm:text-xs md:text-sm font-bold tracking-[0.2em] sm:tracking-[0.25em] uppercase opacity-60 mt-1.5 sm:mt-4">
+                <span className={`text-[9px] sm:text-xs md:text-sm font-bold tracking-[0.2em] sm:tracking-[0.25em] uppercase mt-1.5 sm:mt-4 ${isTransparentMode ? 'text-white/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]' : 'opacity-60'}`}>
                   Minutes
                 </span>
               </div>
 
-              <span className="text-2xl sm:text-4xl md:text-6xl lg:text-7xl font-bold text-[#E8265F] -mt-3 sm:-mt-6 select-none opacity-80">
+              <span className={`text-2xl sm:text-4xl md:text-6xl lg:text-7xl font-bold text-[#E8265F] -mt-3 sm:-mt-6 select-none ${isTransparentMode ? 'opacity-95 drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]' : 'opacity-80'}`}>
                 :
               </span>
 
               {/* Secondes */}
               <div className="flex flex-col items-center min-w-[58px] sm:min-w-[100px] md:min-w-[140px] lg:min-w-[180px]">
-                <span className="font-sans font-black tabular-nums tracking-tight text-4xl sm:text-6xl md:text-8xl lg:text-9xl text-[#E8265F] drop-shadow-[0_4px_25px_rgba(232,38,95,0.4)] leading-none">
+                <span className={`font-sans font-black tabular-nums tracking-tight text-4xl sm:text-6xl md:text-8xl lg:text-9xl text-[#E8265F] leading-none ${isTransparentMode ? 'drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)]' : 'drop-shadow-[0_4px_25px_rgba(232,38,95,0.4)]'}`}>
                   {timeLeft.seconds}
                 </span>
-                <span className="text-[9px] sm:text-xs md:text-sm font-bold tracking-[0.2em] sm:tracking-[0.25em] uppercase text-[#E8265F]/80 mt-1.5 sm:mt-4">
+                <span className={`text-[9px] sm:text-xs md:text-sm font-bold tracking-[0.2em] sm:tracking-[0.25em] uppercase text-[#E8265F] mt-1.5 sm:mt-4 ${isTransparentMode ? 'drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]' : 'opacity-80'}`}>
                   Secondes
                 </span>
               </div>
             </div>
 
-            <p className="mt-6 sm:mt-10 text-xs sm:text-base md:text-lg opacity-75 font-light tracking-wide max-w-xl px-2">
+            <p className={`mt-6 sm:mt-10 text-xs sm:text-base md:text-lg font-light tracking-wide max-w-xl px-2 ${isTransparentMode ? 'text-white/95 drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]' : 'opacity-75'}`}>
               {subtitle}
             </p>
           </div>
@@ -784,7 +833,7 @@ function LiveContent() {
 
       {/* Bottom Footer Info & Quick Controls (Hidden in Clean Mode, Safe Clearance for IG/FB Comments) */}
       {!isCleanMode && (
-        <footer className="w-full pb-8 sm:pb-8 px-4 sm:px-6 flex items-center justify-between z-10 opacity-70 text-[11px] sm:text-xs tracking-wider">
+        <footer className={`w-full pb-8 sm:pb-8 px-4 sm:px-6 flex items-center justify-between z-10 text-[11px] sm:text-xs tracking-wider ${isTransparentMode ? 'opacity-90 text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]' : 'opacity-70'}`}>
           <p className="flex items-center gap-2">
             <span>toptendance.net</span>
             <span>•</span>
@@ -795,9 +844,11 @@ function LiveContent() {
             {/* Quick Fullscreen Button */}
             <button
               onClick={toggleFullscreen}
-              className={`p-2 rounded-full border transition ${isLightTheme
-                  ? 'bg-black/[0.04] hover:bg-black/[0.08] border-black/10 text-charcoal'
-                  : 'bg-white/[0.04] hover:bg-white/[0.1] border-white/[0.08] text-white'
+              className={`p-2 rounded-full border transition ${isTransparentMode
+                  ? 'bg-black/40 hover:bg-black/60 border-white/20 text-white'
+                  : isLightTheme
+                    ? 'bg-black/[0.04] hover:bg-black/[0.08] border-black/10 text-charcoal'
+                    : 'bg-white/[0.04] hover:bg-white/[0.1] border-white/[0.08] text-white'
                 }`}
               title={isFullscreen ? 'Quitter le Plein Écran' : 'Activer le Plein Écran'}
               aria-label={isFullscreen ? 'Quitter le Plein Écran' : 'Activer le Plein Écran'}
@@ -819,9 +870,11 @@ function LiveContent() {
                   }
                 }
               }}
-              className={`p-2 rounded-full border transition ${isLightTheme
-                  ? 'bg-black/[0.04] hover:bg-black/[0.08] border-black/10'
-                  : 'bg-white/[0.04] hover:bg-white/[0.1] border-white/[0.08]'
+              className={`p-2 rounded-full border transition ${isTransparentMode
+                  ? 'bg-black/40 hover:bg-black/60 border-white/20 text-white'
+                  : isLightTheme
+                    ? 'bg-black/[0.04] hover:bg-black/[0.08] border-black/10'
+                    : 'bg-white/[0.04] hover:bg-white/[0.1] border-white/[0.08]'
                 }`}
               title={soundEnabled ? 'Son activé' : 'Son coupé'}
               aria-label={soundEnabled ? 'Couper le son' : 'Activer le son'}
@@ -979,7 +1032,7 @@ function LiveContent() {
                       }`}
                   >
                     <Sun className="w-4 h-4 text-[#D4AF37]" />
-                    Boutique Lin
+                    Transparent (OBS)
                   </button>
                 </div>
               </div>
